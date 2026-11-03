@@ -8,6 +8,7 @@ export interface Season {
   endDate: string
   subAmount: number
   subFrequency: 'Weekly' | 'Monthly' | 'Termly'
+  signingFeeAmount?: number
   isCurrent: boolean
 }
 

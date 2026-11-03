@@ -47,6 +47,7 @@ public class SeasonService : ISeasonService
             EndDate = request.EndDate,
             SubAmount = request.SubAmount,
             SubFrequency = request.SubFrequency,
+            SigningFeeAmount = request.SigningFeeAmount,
             IsCurrent = request.IsCurrent
         };
 
@@ -72,6 +73,7 @@ public class SeasonService : ISeasonService
         season.EndDate = request.EndDate;
         season.SubAmount = request.SubAmount;
         season.SubFrequency = request.SubFrequency;
+        season.SigningFeeAmount = request.SigningFeeAmount;
         season.IsCurrent = request.IsCurrent;
 
         await _db.SaveChangesAsync();
@@ -95,6 +97,7 @@ public class SeasonService : ISeasonService
         s.EndDate,
         s.SubAmount,
         s.SubFrequency,
+        s.SigningFeeAmount,
         s.IsCurrent
     );
 }

@@ -80,6 +80,51 @@ public class PaymentsController : ControllerBase
         return NoContent();
     }
 
+    [HttpGet("signing-fees")]
+    public async Task<ActionResult<List<PlayerSigningFeeStatusDto>>> GetSigningFeeStatuses([FromQuery] Guid seasonId)
+    {
+        try
+        {
+            var statuses = await _paymentService.GetPlayerSigningFeeStatusesAsync(seasonId);
+            return Ok(statuses);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("signing-fees")]
+    public async Task<ActionResult<SigningFeePaymentDto>> RecordSigningFeePayment([FromBody] RecordSigningFeePaymentRequest request)
+    {
+        var role = User.FindFirstValue(ClaimTypes.Role);
+        if (role != "Admin")
+            return StatusCode(403, new { message = "Only administrators can record signing fee payments." });
+
+        try
+        {
+            var payment = await _paymentService.RecordSigningFeePaymentAsync(request);
+            return Ok(payment);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+    }
+
+    [HttpDelete("signing-fees/{id}")]
+    public async Task<ActionResult> DeleteSigningFeePayment(Guid id)
+    {
+        var role = User.FindFirstValue(ClaimTypes.Role);
+        if (role != "Admin")
+            return StatusCode(403, new { message = "Only administrators can delete signing fee payments." });
+
+        var success = await _paymentService.DeleteSigningFeePaymentAsync(id);
+        if (!success) return NotFound();
+
+        return NoContent();
+    }
+
     [HttpGet("expenses")]
     public async Task<ActionResult<List<ExpenseDto>>> GetExpenses([FromQuery] Guid seasonId)
     {

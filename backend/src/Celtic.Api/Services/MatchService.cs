@@ -20,6 +20,7 @@ public class MatchService : IMatchService
             .Include(m => m.Season)
             .Include(m => m.Team)
             .Include(m => m.PlayerOfTheMatch)
+            .Include(m => m.PlayerOfTheMatch2)
             .OrderByDescending(m => m.Date)
             .ToListAsync();
 
@@ -32,6 +33,7 @@ public class MatchService : IMatchService
             .Include(m => m.Season)
             .Include(m => m.Team)
             .Include(m => m.PlayerOfTheMatch)
+            .Include(m => m.PlayerOfTheMatch2)
             .FirstOrDefaultAsync(x => x.Id == id);
 
         if (m == null) throw new KeyNotFoundException("Match not found");
@@ -89,6 +91,7 @@ public class MatchService : IMatchService
             .Include(m => m.Event)
             .Include(m => m.Team)
             .Include(m => m.PlayerOfTheMatch)
+            .Include(m => m.PlayerOfTheMatch2)
             .FirstOrDefaultAsync(x => x.Id == id);
 
         if (m == null) throw new KeyNotFoundException("Match not found");
@@ -105,6 +108,7 @@ public class MatchService : IMatchService
         m.MatchReport = request.MatchReport;
         m.IsPublished = request.IsPublished;
         m.PlayerOfTheMatchId = request.PlayerOfTheMatchId;
+        m.PlayerOfTheMatch2Id = request.PlayerOfTheMatch2Id;
 
         // Update associated event if it exists
         if (m.Event != null)
@@ -125,6 +129,11 @@ public class MatchService : IMatchService
         if (m.PlayerOfTheMatchId.HasValue && (m.PlayerOfTheMatch == null || m.PlayerOfTheMatch.Id != m.PlayerOfTheMatchId))
         {
              await _db.Entry(m).Reference(x => x.PlayerOfTheMatch).LoadAsync();
+        }
+
+        if (m.PlayerOfTheMatch2Id.HasValue && (m.PlayerOfTheMatch2 == null || m.PlayerOfTheMatch2.Id != m.PlayerOfTheMatch2Id))
+        {
+             await _db.Entry(m).Reference(x => x.PlayerOfTheMatch2).LoadAsync();
         }
 
         return MapToDto(m);
@@ -163,6 +172,8 @@ public class MatchService : IMatchService
         m.EventId,
         m.PlayerOfTheMatchId,
         m.PlayerOfTheMatch?.FullName,
+        m.PlayerOfTheMatch2Id,
+        m.PlayerOfTheMatch2?.FullName,
         m.TeamId,
         m.Team?.Name,
         string.IsNullOrEmpty(m.Format) ? "5v5" : m.Format

@@ -18,6 +18,7 @@ public class PaymentService : IPaymentService
     {
         var season = await _context.Seasons
             .Include(s => s.Payments)
+            .Include(s => s.SigningFeePayments)
             .Include(s => s.Expenses)
             .FirstOrDefaultAsync(s => s.Id == seasonId);
 
@@ -30,7 +31,9 @@ public class PaymentService : IPaymentService
             .Where(p => p.IsActive)
             .ToListAsync();
 
-        var totalIncome = season.Payments.Sum(p => p.Amount);
+        var totalSubIncome = season.Payments.Sum(p => p.Amount);
+        var totalSigningFees = season.SigningFeePayments.Sum(p => p.Amount);
+        var totalIncome = totalSubIncome + totalSigningFees;
         var totalExpenses = season.Expenses.Sum(e => e.Amount);
 
         // Determine current month's start and end
@@ -47,19 +50,29 @@ public class PaymentService : IPaymentService
         // Calculate player up-to-date count for current month
         var upToDatePlayersCount = currentMonthPaidCount;
 
+        var signingFeesPaidCount = season.SigningFeePayments
+            .Select(p => p.PlayerId)
+            .Distinct()
+            .Count();
+
         return new FinancialSummaryDto
         {
             SeasonId = season.Id,
             SeasonName = season.Name,
             SubAmount = season.SubAmount,
             SubFrequency = season.SubFrequency,
+            SigningFeeAmount = season.SigningFeeAmount,
             TotalIncome = totalIncome,
+            TotalSubIncome = totalSubIncome,
+            TotalSigningFees = totalSigningFees,
             TotalExpenses = totalExpenses,
             NetBalance = totalIncome - totalExpenses,
             ActivePlayersCount = activePlayers.Count,
             UpToDatePlayersCount = upToDatePlayersCount,
             CurrentMonthPaidCount = currentMonthPaidCount,
-            CurrentMonthTotalPlayers = activePlayers.Count
+            CurrentMonthTotalPlayers = activePlayers.Count,
+            SigningFeesPaidCount = signingFeesPaidCount,
+            SigningFeesTotalCount = activePlayers.Count
         };
     }
 
@@ -214,6 +227,135 @@ public class PaymentService : IPaymentService
         return true;
     }
 
+    public async Task<List<PlayerSigningFeeStatusDto>> GetPlayerSigningFeeStatusesAsync(Guid seasonId)
+    {
+        var season = await _context.Seasons.FirstOrDefaultAsync(s => s.Id == seasonId);
+        if (season == null)
+        {
+            throw new KeyNotFoundException($"Season with ID {seasonId} not found.");
+        }
+
+        var players = await _context.Players
+            .Include(p => p.Team)
+            .Include(p => p.PlayerTeams)
+                .ThenInclude(pt => pt.Team)
+            .Where(p => p.IsActive)
+            .OrderBy(p => p.LastName)
+            .ThenBy(p => p.FirstName)
+            .ToListAsync();
+
+        var signingPayments = await _context.SigningFeePayments
+            .Where(sfp => sfp.SeasonId == seasonId)
+            .ToListAsync();
+
+        var result = new List<PlayerSigningFeeStatusDto>();
+
+        foreach (var player in players)
+        {
+            var payment = signingPayments.FirstOrDefault(p => p.PlayerId == player.Id);
+            var isPaid = payment != null || player.SigningFeePaid;
+
+            var teams = player.PlayerTeams
+                .Where(pt => pt.Team != null)
+                .Select(pt => new TeamSummaryDto(pt.Team.Id, pt.Team.Name, pt.Team.ColorHex))
+                .ToList();
+
+            if (teams.Count == 0 && player.Team != null)
+            {
+                teams.Add(new TeamSummaryDto(player.Team.Id, player.Team.Name, player.Team.ColorHex));
+            }
+
+            var teamIds = teams.Select(t => t.Id).ToList();
+            var primaryTeamId = player.TeamId ?? (teamIds.Count > 0 ? teamIds[0] : (Guid?)null);
+            var primaryTeamName = player.Team?.Name ?? teams.FirstOrDefault()?.Name;
+
+            result.Add(new PlayerSigningFeeStatusDto
+            {
+                PlayerId = player.Id,
+                PlayerName = player.FullName,
+                IsActive = player.IsActive,
+                IsPaid = isPaid,
+                PaymentId = payment?.Id,
+                ExpectedAmount = season.SigningFeeAmount,
+                PaidAmount = payment?.Amount ?? (player.SigningFeePaid ? season.SigningFeeAmount : null),
+                PaidDate = payment?.PaidDate,
+                Method = payment?.Method ?? (player.SigningFeePaid ? "Recorded" : null),
+                Notes = payment?.Notes,
+                TeamId = primaryTeamId,
+                TeamName = primaryTeamName,
+                Teams = teams,
+                TeamIds = teamIds
+            });
+        }
+
+        return result;
+    }
+
+    public async Task<SigningFeePaymentDto> RecordSigningFeePaymentAsync(RecordSigningFeePaymentRequest request)
+    {
+        var player = await _context.Players.FindAsync(request.PlayerId);
+        if (player == null)
+            throw new KeyNotFoundException($"Player with ID {request.PlayerId} not found.");
+
+        var season = await _context.Seasons.FindAsync(request.SeasonId);
+        if (season == null)
+            throw new KeyNotFoundException($"Season with ID {request.SeasonId} not found.");
+
+        var existing = await _context.SigningFeePayments.FirstOrDefaultAsync(sfp =>
+            sfp.PlayerId == request.PlayerId && sfp.SeasonId == request.SeasonId);
+
+        if (existing != null)
+        {
+            existing.Amount = request.Amount;
+            existing.PaidDate = DateTime.SpecifyKind(request.PaidDate, DateTimeKind.Utc);
+            existing.Method = request.Method;
+            existing.Notes = request.Notes;
+
+            player.SigningFeePaid = true;
+            await _context.SaveChangesAsync();
+            return MapToSigningFeePaymentDto(existing, player.FullName);
+        }
+
+        var payment = new SigningFeePayment
+        {
+            Id = Guid.NewGuid(),
+            PlayerId = request.PlayerId,
+            SeasonId = request.SeasonId,
+            Amount = request.Amount,
+            PaidDate = DateTime.SpecifyKind(request.PaidDate, DateTimeKind.Utc),
+            Method = request.Method,
+            Notes = request.Notes
+        };
+
+        _context.SigningFeePayments.Add(payment);
+        player.SigningFeePaid = true;
+        await _context.SaveChangesAsync();
+
+        return MapToSigningFeePaymentDto(payment, player.FullName);
+    }
+
+    public async Task<bool> DeleteSigningFeePaymentAsync(Guid paymentId)
+    {
+        var payment = await _context.SigningFeePayments
+            .Include(p => p.Player)
+            .FirstOrDefaultAsync(p => p.Id == paymentId);
+
+        if (payment == null) return false;
+
+        var playerId = payment.PlayerId;
+        _context.SigningFeePayments.Remove(payment);
+
+        // Update player's SigningFeePaid flag if no other active signing fee payment exists
+        var player = payment.Player ?? await _context.Players.FindAsync(playerId);
+        if (player != null)
+        {
+            player.SigningFeePaid = false;
+        }
+
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<List<ExpenseDto>> GetExpensesAsync(Guid seasonId)
     {
         var expenses = await _context.Expenses
@@ -286,6 +428,20 @@ public class PaymentService : IPaymentService
             p.PaidDate,
             p.PeriodStart,
             p.PeriodEnd,
+            p.Method,
+            p.Notes
+        );
+    }
+
+    private static SigningFeePaymentDto MapToSigningFeePaymentDto(SigningFeePayment p, string playerName)
+    {
+        return new SigningFeePaymentDto(
+            p.Id,
+            p.PlayerId,
+            playerName,
+            p.SeasonId,
+            p.Amount,
+            p.PaidDate,
             p.Method,
             p.Notes
         );

@@ -151,4 +151,15 @@ describe('SquadManagement', () => {
       teamId: 't1'
     }))
   })
+
+  it('renders Quick View Recent Captains & POTM button and opens the modal', async () => {
+    const wrapper = mount(SquadManagement)
+    const quickViewBtn = wrapper.find('button[title="Quick view recent captains and players of the match"]')
+    expect(quickViewBtn.exists()).toBe(true)
+    expect(quickViewBtn.text()).toContain('Recent Captains & POTM')
+
+    await quickViewBtn.trigger('click')
+    expect(wrapper.text()).toContain('Training Captains & ⭐ Players of the Match')
+    expect(wrapper.text()).toContain('Squad History')
+  })
 })

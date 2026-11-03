@@ -31,7 +31,7 @@
     </div>
 
     <!-- Financial Summary Cards -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
       <!-- Income Card -->
       <div class="card p-5 border-l-4 border-l-celtic-green flex flex-col justify-between">
         <div class="flex items-center justify-between">
@@ -45,7 +45,25 @@
         <div class="mt-4">
           <p class="text-2xl font-bold text-text-primary">£{{ (summary?.totalIncome ?? 0).toFixed(2) }}</p>
           <p class="text-xs text-text-secondary mt-1">
-            Monthly Subs Collected
+            Subs + Signing Fees
+          </p>
+        </div>
+      </div>
+
+      <!-- Signing Fees Card -->
+      <div class="card p-5 border-l-4 border-l-emerald-500 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-text-muted">Signing Fees</span>
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+        <div class="mt-4">
+          <p class="text-2xl font-bold text-text-primary">£{{ (summary?.totalSigningFees ?? 0).toFixed(2) }}</p>
+          <p class="text-xs text-text-secondary mt-1">
+            {{ summary?.signingFeesPaidCount ?? 0 }} of {{ summary?.signingFeesTotalCount ?? 0 }} Paid
           </p>
         </div>
       </div>
@@ -88,19 +106,18 @@
         </div>
       </div>
 
-      <!-- Season Setup Sub Info Card -->
+      <!-- Season Rates Info Card -->
       <div class="card p-5 border-l-4 border-l-blue-500 flex flex-col justify-between">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-text-muted">Sub Rate</span>
-          <NuxtLink to="/admin/seasons" class="text-xs text-celtic-green hover:underline">Season Setup &rarr;</NuxtLink>
+          <span class="text-xs font-semibold uppercase tracking-wider text-text-muted">Season Rates</span>
+          <NuxtLink to="/admin/seasons" class="text-xs text-celtic-green hover:underline">Setup &rarr;</NuxtLink>
         </div>
         <div class="mt-4">
-          <p class="text-2xl font-bold text-text-primary">
-            £{{ (summary?.subAmount ?? 0).toFixed(2) }}
-            <span class="text-xs font-normal text-text-secondary">/ {{ summary?.subFrequency?.toLowerCase() }}</span>
+          <p class="text-lg font-bold text-text-primary">
+            £{{ (summary?.subAmount ?? 0).toFixed(2) }} <span class="text-xs font-normal text-text-secondary">/ {{ summary?.subFrequency?.toLowerCase() }}</span>
           </p>
           <p class="text-xs text-text-secondary mt-1">
-            {{ summary?.activePlayersCount ?? 0 }} Active Squad Players
+            Signing: £{{ (summary?.signingFeeAmount ?? 30).toFixed(2) }} · {{ summary?.activePlayersCount ?? 0 }} Squad
           </p>
         </div>
       </div>
@@ -108,16 +125,25 @@
 
     <!-- Main Tabs -->
     <div class="card overflow-hidden border border-border">
-      <div class="flex border-b border-border bg-surface-light px-4 pt-3 gap-2">
+      <div class="flex border-b border-border bg-surface-light px-4 pt-3 gap-2 overflow-x-auto">
         <button
           @click="activeTab = 'subs'"
-          :class="['px-5 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2', activeTab === 'subs' ? 'bg-surface text-celtic-green border-celtic-green shadow-sm' : 'text-text-secondary hover:text-text-primary border-transparent']"
+          :class="['px-5 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 whitespace-nowrap', activeTab === 'subs' ? 'bg-surface text-celtic-green border-celtic-green shadow-sm' : 'text-text-secondary hover:text-text-primary border-transparent']"
         >
           Monthly Subs (Income)
         </button>
         <button
+          @click="activeTab = 'signing-fees'"
+          :class="['px-5 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 whitespace-nowrap flex items-center gap-2', activeTab === 'signing-fees' ? 'bg-surface text-celtic-green border-celtic-green shadow-sm' : 'text-text-secondary hover:text-text-primary border-transparent']"
+        >
+          <span>Signing on Fees</span>
+          <span v-if="summary" class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-bold">
+            {{ summary.signingFeesPaidCount ?? 0 }}/{{ summary.signingFeesTotalCount ?? 0 }}
+          </span>
+        </button>
+        <button
           @click="activeTab = 'expenses'"
-          :class="['px-5 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2', activeTab === 'expenses' ? 'bg-surface text-celtic-green border-celtic-green shadow-sm' : 'text-text-secondary hover:text-text-primary border-transparent']"
+          :class="['px-5 py-2.5 text-sm font-semibold rounded-t-xl transition-colors border-b-2 whitespace-nowrap', activeTab === 'expenses' ? 'bg-surface text-celtic-green border-celtic-green shadow-sm' : 'text-text-secondary hover:text-text-primary border-transparent']"
         >
           Outgoing Expenses (Expenditure)
         </button>
@@ -231,6 +257,131 @@
 
               <tr v-if="filteredPlayers.length === 0">
                 <td colspan="6" class="py-8 text-center text-text-muted">
+                  No squad players found matching query.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab Content: Signing on Fees -->
+      <div v-if="activeTab === 'signing-fees'" class="p-6 space-y-6">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center gap-3 w-full sm:w-auto flex-wrap">
+            <span class="text-sm font-medium text-text-secondary">Team:</span>
+            <select v-model="selectedSigningTeamFilter" class="input py-1.5 text-sm bg-surface max-w-[150px]">
+              <option value="All">All Teams</option>
+              <option value="Unassigned">Unassigned</option>
+              <option v-for="team in teams" :key="team.id" :value="team.id">
+                {{ team.name }}
+              </option>
+            </select>
+
+            <span class="text-sm font-medium text-text-secondary ml-2">Status:</span>
+            <select v-model="selectedSigningStatusFilter" class="input py-1.5 text-sm bg-surface max-w-[140px]">
+              <option value="All">All ({{ signingFeeStatuses.length }})</option>
+              <option value="Paid">Paid ({{ signingFeeStatuses.filter(p => p.isPaid).length }})</option>
+              <option value="Unpaid">Unpaid ({{ signingFeeStatuses.filter(p => !p.isPaid).length }})</option>
+            </select>
+          </div>
+
+          <div class="w-full sm:w-64">
+            <input v-model="signingSearchQuery" type="text" placeholder="Search player name..." class="input py-1.5 text-sm" />
+          </div>
+        </div>
+
+        <div v-if="loading" class="flex justify-center py-12">
+          <div class="animate-spin w-8 h-8 rounded-full border-4 border-celtic-green border-t-transparent"></div>
+        </div>
+
+        <!-- Signing Fees Squad Table -->
+        <div v-else class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-border bg-surface-hover text-xs font-semibold uppercase text-text-muted">
+                <th class="py-3 px-4">Player</th>
+                <th class="py-3 px-4">Signing Fee Status</th>
+                <th class="py-3 px-4">Fee Amount</th>
+                <th class="py-3 px-4">Paid Date</th>
+                <th class="py-3 px-4">Method</th>
+                <th class="py-3 px-4">Notes</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border text-sm">
+              <tr v-for="player in filteredSigningPlayers" :key="player.playerId" class="hover:bg-surface-hover/50 transition-colors">
+                <td class="py-3.5 px-4 font-semibold text-text-primary">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span>{{ player.playerName }}</span>
+                    <div v-if="player.teams && player.teams.length > 0" class="flex items-center gap-1 flex-wrap">
+                      <span v-for="t in player.teams" :key="t.id"
+                        class="badge text-[10px] px-1.5 py-0.5 font-medium border"
+                        :style="{
+                          backgroundColor: (t.colorHex || '#F59E0B') + '1A',
+                          color: t.colorHex || '#F59E0B',
+                          borderColor: (t.colorHex || '#F59E0B') + '40'
+                        }">
+                        {{ t.name }}
+                      </span>
+                    </div>
+                    <span v-else-if="player.teamName" class="badge bg-celtic-gold/10 text-celtic-gold border border-celtic-gold/30 text-[10px] px-1.5 py-0.5 font-medium">
+                      {{ player.teamName }}
+                    </span>
+                  </div>
+                </td>
+                <td class="py-3.5 px-4">
+                  <span v-if="player.isPaid" class="badge badge-success flex items-center gap-1 w-max">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                      <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                    </svg>
+                    Signing Fee Paid
+                  </span>
+                  <span v-else class="badge bg-amber-500/10 text-amber-500 border border-amber-500/20 w-max">
+                    Unpaid
+                  </span>
+                </td>
+                <td class="py-3.5 px-4 font-medium text-text-secondary">
+                  £{{ (player.paidAmount ?? player.expectedAmount ?? summary?.signingFeeAmount ?? 30).toFixed(2) }}
+                </td>
+                <td class="py-3.5 px-4 text-text-muted">
+                  <template v-if="player.paidDate">
+                    {{ new Date(player.paidDate).toLocaleDateString() }}
+                  </template>
+                  <template v-else-if="player.isPaid">
+                    Recorded on Squad
+                  </template>
+                  <template v-else>-</template>
+                </td>
+                <td class="py-3.5 px-4 text-text-muted">
+                  {{ player.method || '-' }}
+                </td>
+                <td class="py-3.5 px-4 text-text-muted max-w-[160px] truncate" :title="player.notes || ''">
+                  {{ player.notes || '-' }}
+                </td>
+                <td class="py-3.5 px-4 text-right">
+                  <button
+                    v-if="!player.isPaid"
+                    @click="openSigningFeeModal(player)"
+                    class="btn-primary text-xs py-1 px-3"
+                  >
+                    Mark Paid
+                  </button>
+                  <div v-else class="flex items-center justify-end gap-2">
+                    <span class="text-xs text-celtic-green font-medium">£{{ (player.paidAmount ?? player.expectedAmount ?? summary?.signingFeeAmount ?? 30).toFixed(2) }}</span>
+                    <button
+                      @click="revokeSigningFeePayment(player)"
+                      class="text-xs text-danger hover:underline ml-2"
+                      title="Undo signing fee payment"
+                    >
+                      Undo
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <tr v-if="filteredSigningPlayers.length === 0">
+                <td colspan="7" class="py-8 text-center text-text-muted">
                   No squad players found matching query.
                 </td>
               </tr>
@@ -359,6 +510,60 @@
       </div>
     </div>
 
+    <!-- Signing Fee Modal -->
+    <div v-if="isSigningModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <div class="card w-full max-w-md p-6 animate-fade-in shadow-2xl border-celtic-green/30">
+        <h2 class="text-xl font-bold text-text-primary mb-1">
+          Record Signing on Fee
+        </h2>
+        <p class="text-xs text-text-secondary mb-6">Record annual signing fee received for {{ signingForm.playerName }}</p>
+
+        <form @submit.prevent="submitSigningForm" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-text-secondary mb-1">Player</label>
+            <input :value="signingForm.playerName" type="text" disabled class="input bg-surface-hover text-text-muted" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-text-secondary mb-1">Amount (£) *</label>
+              <input v-model.number="signingForm.amount" type="number" step="0.01" min="0" class="input" required />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-text-secondary mb-1">Paid Date *</label>
+              <input v-model="signingForm.paidDate" type="date" class="input" required />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-text-secondary mb-1">Payment Method *</label>
+            <select v-model="signingForm.method" class="input bg-surface-light text-text-primary" required>
+              <option value="BankTransfer">Bank Transfer</option>
+              <option value="Cash">Cash</option>
+              <option value="StandingOrder">Standing Order</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-text-secondary mb-1">Notes (Optional)</label>
+            <input v-model="signingForm.notes" type="text" class="input" placeholder="e.g. Reference string or note" />
+          </div>
+
+          <div v-if="signingFormError" class="text-danger text-sm mt-2">
+            {{ signingFormError }}
+          </div>
+
+          <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-border">
+            <button type="button" @click="isSigningModalOpen = false" class="btn-secondary">Cancel</button>
+            <button type="submit" class="btn-primary" :disabled="signingSaving">
+              {{ signingSaving ? 'Saving...' : 'Save Signing Fee' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- Expense Modal -->
     <div v-if="isExpenseModalOpen" class="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div class="card w-full max-w-md p-6 animate-fade-in shadow-2xl border-celtic-green/30">
@@ -425,7 +630,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import { useSeasons, type Season } from '~/composables/useSeasons'
-import { usePayments, type PlayerSubStatus, type Expense } from '~/composables/usePayments'
+import { usePayments, type PlayerSubStatus, type PlayerSigningFeeStatus, type Expense } from '~/composables/usePayments'
+import { usePlayers } from '~/composables/usePlayers'
 import { useTeams } from '~/composables/useTeams'
 
 definePageMeta({
@@ -438,15 +644,20 @@ useHead({
 
 const { seasons, fetchSeasons } = useSeasons()
 const { teams, fetchTeams } = useTeams()
+const { updateSigningFee } = usePlayers()
 const {
   summary,
   playerSubStatuses,
+  signingFeeStatuses,
   expenses,
   loading,
   fetchSummary,
   fetchPlayerSubStatuses,
   recordSubPayment,
   deleteSubPayment,
+  fetchSigningFeeStatuses,
+  recordSigningFeePayment,
+  deleteSigningFeePayment,
   fetchExpenses,
   createExpense,
   updateExpense,
@@ -454,10 +665,15 @@ const {
 } = usePayments()
 
 const selectedSeasonId = ref<string>('')
-const activeTab = ref<'subs' | 'expenses'>('subs')
+const activeTab = ref<'subs' | 'signing-fees' | 'expenses'>('subs')
 const searchQuery = ref('')
 const selectedCategoryFilter = ref('All')
 const selectedTeamFilter = ref('All')
+
+// Signing Fee Filters
+const signingSearchQuery = ref('')
+const selectedSigningTeamFilter = ref('All')
+const selectedSigningStatusFilter = ref('All')
 
 const selectedSeason = computed(() => seasons.value.find(s => s.id === selectedSeasonId.value))
 
@@ -521,6 +737,7 @@ async function loadData() {
   await Promise.all([
     fetchSummary(selectedSeasonId.value),
     loadSubStatuses(),
+    fetchSigningFeeStatuses(selectedSeasonId.value),
     fetchExpenses(selectedSeasonId.value),
   ])
 }
@@ -628,6 +845,101 @@ async function revokeSubPayment(paymentId: string) {
   const res = await deleteSubPayment(paymentId)
   if (res.success) {
     await loadData()
+  }
+}
+
+// --- Signing Fee Computed & Modal ---
+const filteredSigningPlayers = computed(() => {
+  let list = signingFeeStatuses.value
+  if (selectedSigningTeamFilter.value !== 'All') {
+    if (selectedSigningTeamFilter.value === 'Unassigned') {
+      list = list.filter(p => (!p.teamIds || p.teamIds.length === 0) && (!p.teams || p.teams.length === 0) && !p.teamId)
+    } else {
+      const tId = selectedSigningTeamFilter.value
+      list = list.filter(p =>
+        p.teamIds?.includes(tId) ||
+        p.teams?.some(t => t.id === tId) ||
+        p.teamId === tId
+      )
+    }
+  }
+  if (selectedSigningStatusFilter.value !== 'All') {
+    if (selectedSigningStatusFilter.value === 'Paid') {
+      list = list.filter(p => p.isPaid)
+    } else if (selectedSigningStatusFilter.value === 'Unpaid') {
+      list = list.filter(p => !p.isPaid)
+    }
+  }
+  if (signingSearchQuery.value.trim()) {
+    const q = signingSearchQuery.value.toLowerCase()
+    list = list.filter(p => p.playerName.toLowerCase().includes(q))
+  }
+  return list
+})
+
+const isSigningModalOpen = ref(false)
+const signingSaving = ref(false)
+const signingFormError = ref<string | null>(null)
+const signingForm = ref({
+  playerId: '',
+  playerName: '',
+  amount: 30,
+  paidDate: '',
+  method: 'BankTransfer',
+  notes: '',
+})
+
+function openSigningFeeModal(player: PlayerSigningFeeStatus) {
+  const defaultAmount = player.expectedAmount || summary.value?.signingFeeAmount || 30
+  signingForm.value = {
+    playerId: player.playerId,
+    playerName: player.playerName,
+    amount: defaultAmount,
+    paidDate: new Date().toISOString().split('T')[0],
+    method: 'BankTransfer',
+    notes: '',
+  }
+  signingFormError.value = null
+  isSigningModalOpen.value = true
+}
+
+async function submitSigningForm() {
+  signingSaving.value = true
+  signingFormError.value = null
+
+  const res = await recordSigningFeePayment({
+    playerId: signingForm.value.playerId,
+    seasonId: selectedSeasonId.value,
+    amount: signingForm.value.amount,
+    paidDate: new Date(signingForm.value.paidDate).toISOString(),
+    method: signingForm.value.method,
+    notes: signingForm.value.notes,
+  })
+
+  if (res.success) {
+    isSigningModalOpen.value = false
+    await loadData()
+  } else {
+    signingFormError.value = res.error || 'Failed to record signing fee payment'
+  }
+
+  signingSaving.value = false
+}
+
+async function revokeSigningFeePayment(player: PlayerSigningFeeStatus) {
+  if (!confirm(`Are you sure you want to revoke the signing on fee payment for ${player.playerName}?`)) return
+  
+  if (player.paymentId) {
+    const res = await deleteSigningFeePayment(player.paymentId)
+    if (res.success) {
+      await loadData()
+    }
+  } else {
+    // If marked previously on squad before payment record existed, sync via updateSigningFee
+    const res = await updateSigningFee(player.playerId, false)
+    if (res.success) {
+      await loadData()
+    }
   }
 }
 

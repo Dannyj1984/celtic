@@ -114,14 +114,17 @@
         </div>
 
         <!-- Match Details (Report & PotM) -->
-        <div v-if="activeTab === 'past' && (event.matchReport || event.playerOfTheMatchName)" 
+        <div v-if="activeTab === 'past' && (event.matchReport || event.playerOfTheMatchName || event.playerOfTheMatch2Name)" 
           class="mt-3 pt-3 border-t border-border/50 space-y-3">
-          <div v-if="event.playerOfTheMatchName" class="flex items-center gap-2">
+          <div v-if="event.playerOfTheMatchName || event.playerOfTheMatch2Name" class="flex items-center gap-2">
             <div class="p-1 bg-celtic-gold/10 rounded-md border border-celtic-gold/20">
               <UIcon name="i-heroicons-star-20-solid" class="w-4 h-4 text-celtic-gold" />
             </div>
             <span class="text-xs font-bold text-text-primary uppercase tracking-tight">
-              Player of the Match: <span class="text-celtic-gold ml-1">{{ event.playerOfTheMatchName }}</span>
+              Player{{ event.playerOfTheMatchName && event.playerOfTheMatch2Name ? 's' : '' }} of the Match: 
+              <span class="text-celtic-gold ml-1">
+                {{ [event.playerOfTheMatchName, event.playerOfTheMatch2Name].filter(Boolean).join(' & ') }}
+              </span>
             </span>
           </div>
           

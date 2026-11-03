@@ -337,6 +337,9 @@ namespace Celtic.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("PlayerOfTheMatch2Id")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("PlayerOfTheMatchId")
                         .HasColumnType("uuid");
 
@@ -347,6 +350,8 @@ namespace Celtic.Api.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("PlayerOfTheMatch2Id");
 
                     b.HasIndex("PlayerOfTheMatchId");
 
@@ -568,6 +573,9 @@ namespace Celtic.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<decimal>("SigningFeeAmount")
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -581,6 +589,40 @@ namespace Celtic.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Seasons");
+                });
+
+            modelBuilder.Entity("Celtic.Api.Models.SigningFeePayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("PaidDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SeasonId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId");
+
+                    b.HasIndex("SeasonId");
+
+                    b.ToTable("SigningFeePayments");
                 });
 
             modelBuilder.Entity("Celtic.Api.Models.SubPayment", b =>
@@ -891,6 +933,11 @@ namespace Celtic.Api.Migrations
 
             modelBuilder.Entity("Celtic.Api.Models.Match", b =>
                 {
+                    b.HasOne("Celtic.Api.Models.Player", "PlayerOfTheMatch2")
+                        .WithMany()
+                        .HasForeignKey("PlayerOfTheMatch2Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Celtic.Api.Models.Player", "PlayerOfTheMatch")
                         .WithMany()
                         .HasForeignKey("PlayerOfTheMatchId")
@@ -906,6 +953,8 @@ namespace Celtic.Api.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("PlayerOfTheMatch");
+
+                    b.Navigation("PlayerOfTheMatch2");
 
                     b.Navigation("Season");
 
@@ -1008,6 +1057,25 @@ namespace Celtic.Api.Migrations
                     b.Navigation("Player");
 
                     b.Navigation("Team");
+                });
+
+            modelBuilder.Entity("Celtic.Api.Models.SigningFeePayment", b =>
+                {
+                    b.HasOne("Celtic.Api.Models.Player", "Player")
+                        .WithMany("SigningFeePayments")
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Celtic.Api.Models.Season", "Season")
+                        .WithMany("SigningFeePayments")
+                        .HasForeignKey("SeasonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Player");
+
+                    b.Navigation("Season");
                 });
 
             modelBuilder.Entity("Celtic.Api.Models.SubPayment", b =>
@@ -1121,6 +1189,8 @@ namespace Celtic.Api.Migrations
                     b.Navigation("Payments");
 
                     b.Navigation("PlayerTeams");
+
+                    b.Navigation("SigningFeePayments");
                 });
 
             modelBuilder.Entity("Celtic.Api.Models.Season", b =>
@@ -1132,6 +1202,8 @@ namespace Celtic.Api.Migrations
                     b.Navigation("Matches");
 
                     b.Navigation("Payments");
+
+                    b.Navigation("SigningFeePayments");
                 });
 
             modelBuilder.Entity("Celtic.Api.Models.Team", b =>

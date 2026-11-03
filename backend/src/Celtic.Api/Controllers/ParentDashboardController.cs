@@ -438,7 +438,7 @@ public class ParentDashboardController : ControllerBase
 
         // 2. Player of the Match stats
         var potmMatches = await _context.Matches
-            .Where(m => m.PlayerOfTheMatchId == player.Id)
+            .Where(m => m.PlayerOfTheMatchId == player.Id || m.PlayerOfTheMatch2Id == player.Id)
             .ToListAsync();
 
         // 3. Recent Matches (Last 3)
@@ -454,7 +454,7 @@ public class ParentDashboardController : ControllerBase
                 Opposition = m.Opposition,
                 Result = m.GoalsFor > m.GoalsAgainst ? "Win" : m.GoalsFor < m.GoalsAgainst ? "Loss" : "Draw",
                 Score = $"{m.GoalsFor} - {m.GoalsAgainst}",
-                WasPlayerOfTheMatch = m.PlayerOfTheMatchId == player.Id,
+                WasPlayerOfTheMatch = m.PlayerOfTheMatchId == player.Id || m.PlayerOfTheMatch2Id == player.Id,
                 TeamId = m.TeamId,
                 TeamName = m.Team != null ? m.Team.Name : null
             })

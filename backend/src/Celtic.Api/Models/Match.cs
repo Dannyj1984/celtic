@@ -21,6 +21,8 @@ public class Match
 
     public Guid? PlayerOfTheMatchId { get; set; }
     public Player? PlayerOfTheMatch { get; set; }
+    public Guid? PlayerOfTheMatch2Id { get; set; }
+    public Player? PlayerOfTheMatch2 { get; set; }
 
     // Computed
     public string Result => GoalsFor > GoalsAgainst ? "Win"

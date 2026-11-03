@@ -17,6 +17,7 @@ public class CelticDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Match> Matches => Set<Match>();
     public DbSet<MatchAppearance> MatchAppearances => Set<MatchAppearance>();
     public DbSet<SubPayment> SubPayments => Set<SubPayment>();
+    public DbSet<SigningFeePayment> SigningFeePayments => Set<SigningFeePayment>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
     public DbSet<PlayerTeam> PlayerTeams => Set<PlayerTeam>();
@@ -80,6 +81,12 @@ public class CelticDbContext : IdentityDbContext<ApplicationUser>
             .HasForeignKey(m => m.PlayerOfTheMatchId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.Entity<Match>()
+            .HasOne(m => m.PlayerOfTheMatch2)
+            .WithMany()
+            .HasForeignKey(m => m.PlayerOfTheMatch2Id)
+            .OnDelete(DeleteBehavior.Restrict);
+
         // Match.Result is computed, ignore it for EF
         builder.Entity<Match>()
             .Ignore(m => m.Result);
@@ -125,6 +132,21 @@ public class CelticDbContext : IdentityDbContext<ApplicationUser>
             .Property(sp => sp.Amount)
             .HasColumnType("decimal(10,2)");
 
+        // SigningFeePayment
+        builder.Entity<SigningFeePayment>()
+            .HasOne(sfp => sfp.Player)
+            .WithMany(p => p.SigningFeePayments)
+            .HasForeignKey(sfp => sfp.PlayerId);
+
+        builder.Entity<SigningFeePayment>()
+            .HasOne(sfp => sfp.Season)
+            .WithMany(s => s.SigningFeePayments)
+            .HasForeignKey(sfp => sfp.SeasonId);
+
+        builder.Entity<SigningFeePayment>()
+            .Property(sfp => sfp.Amount)
+            .HasColumnType("decimal(10,2)");
+
         // Expense
         builder.Entity<Expense>()
             .HasOne(e => e.Season)
@@ -138,6 +160,10 @@ public class CelticDbContext : IdentityDbContext<ApplicationUser>
         // Season
         builder.Entity<Season>()
             .Property(s => s.SubAmount)
+            .HasColumnType("decimal(10,2)");
+
+        builder.Entity<Season>()
+            .Property(s => s.SigningFeeAmount)
             .HasColumnType("decimal(10,2)");
 
         // Announcement

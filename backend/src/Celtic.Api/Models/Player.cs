@@ -33,6 +33,7 @@ public class Player
     public ICollection<EventResponse> EventResponses { get; set; } = new List<EventResponse>();
     public ICollection<MatchAppearance> MatchAppearances { get; set; } = new List<MatchAppearance>();
     public ICollection<SubPayment> Payments { get; set; } = new List<SubPayment>();
+    public ICollection<SigningFeePayment> SigningFeePayments { get; set; } = new List<SigningFeePayment>();
 
     // Computed
     public string FullName => $"{FirstName} {LastName}";

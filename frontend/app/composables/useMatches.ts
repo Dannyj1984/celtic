@@ -18,6 +18,8 @@ export interface Match {
   eventId?: string | null
   playerOfTheMatchId?: string | null
   playerOfTheMatchName?: string | null
+  playerOfTheMatch2Id?: string | null
+  playerOfTheMatch2Name?: string | null
   teamId?: string | null
   teamName?: string | null
 }

@@ -47,6 +47,7 @@
           <div class="text-right hidden sm:block">
             <span class="text-xs text-text-muted uppercase tracking-wide">Subs</span>
             <p class="font-bold text-celtic-gold">£{{ season.subAmount.toFixed(2) }} <span class="text-xs font-normal text-text-secondary">/ {{ season.subFrequency.toLowerCase() }}</span></p>
+            <p class="text-xs text-text-secondary mt-0.5">Signing Fee: <span class="font-medium text-text-primary">£{{ (season.signingFeeAmount ?? 30).toFixed(2) }}</span></p>
           </div>
           <button @click="openEditModal(season)" class="btn-secondary whitespace-nowrap">
             Edit
@@ -103,6 +104,12 @@
             </div>
           </div>
 
+          <div>
+            <label class="block text-sm font-medium text-text-secondary mb-1">Signing on Fee (£) *</label>
+            <input v-model.number="form.signingFeeAmount" type="number" min="0" step="0.01" class="input" placeholder="e.g. 30" required />
+            <p class="text-xs text-text-muted mt-1">Annual signing on fee charged per player for this season.</p>
+          </div>
+
           <div class="flex items-center gap-2 mt-4 p-3 bg-surface-hover rounded-lg border border-border">
             <input type="checkbox" id="isCurrent" v-model="form.isCurrent" class="rounded border-border text-celtic-green focus:ring-celtic-green w-4 h-4" />
             <label for="isCurrent" class="text-sm font-medium text-text-secondary w-full cursor-pointer">
@@ -157,6 +164,7 @@ const form = ref({
   endDate: '',
   subAmount: 0,
   subFrequency: 'Monthly' as 'Weekly'|'Monthly'|'Termly',
+  signingFeeAmount: 30,
   isCurrent: false
 })
 
@@ -175,6 +183,7 @@ function openCreateModal() {
     endDate: formatDateForInput(nextYear.toISOString()),
     subAmount: 25,
     subFrequency: 'Monthly',
+    signingFeeAmount: 30,
     isCurrent: seasons.value.length === 0
   }
   formError.value = null
@@ -189,6 +198,7 @@ function openEditModal(season: Season) {
     endDate: formatDateForInput(season.endDate),
     subAmount: season.subAmount,
     subFrequency: season.subFrequency,
+    signingFeeAmount: season.signingFeeAmount ?? 30,
     isCurrent: season.isCurrent
   }
   formError.value = null

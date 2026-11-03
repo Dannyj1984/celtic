@@ -5,7 +5,7 @@
         <h1 class="text-2xl font-bold text-text-primary">Squad Management</h1>
         <p class="text-text-secondary mt-1">Manage team roster, sub status, and team assignments</p>
       </div>
-      <div class="flex items-center gap-3 w-full sm:w-auto">
+      <div class="flex flex-col md:flex-row items-center gap-3 w-full sm:w-auto">
         <select v-model="selectedTeamFilter" class="input text-sm py-2 bg-surface max-w-[160px]">
           <option value="All">All Teams</option>
           <option value="Unassigned">Unassigned</option>
@@ -13,6 +13,14 @@
             {{ team.name }}
           </option>
         </select>
+        <button 
+          @click="isQuickViewOpen = true" 
+          class="px-3.5 py-2 rounded-lg bg-surface-hover hover:bg-surface border border-celtic-gold/40 text-celtic-gold font-bold text-sm flex items-center gap-2 transition-all shadow-sm hover:border-celtic-gold cursor-pointer whitespace-nowrap"
+          title="Quick view recent captains and players of the match"
+        >
+          <span>👑⭐</span>
+          <span>Recent Captains & POTM</span>
+        </button>
         <button @click="openCreateModal" class="btn-primary whitespace-nowrap">
           + Add Player
         </button>
@@ -57,6 +65,25 @@
         </div>
 
         <h3 class="text-lg font-bold text-text-primary mb-1 pr-32">{{ player.firstName }} {{ player.lastName }}</h3>
+
+        <!-- 3-Week Form Badges (Captains & POTM) -->
+        <div v-if="playerCaptainSummary[player.id] || playerPotmSummary[player.id]" class="flex flex-wrap items-center gap-1.5 mb-2">
+          <span 
+            v-if="playerCaptainSummary[player.id]" 
+            class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-celtic-gold/15 text-celtic-gold border border-celtic-gold/30 flex items-center gap-1"
+            :title="`Captain ${playerCaptainSummary[player.id]?.count} time(s) in the last 3 weeks`"
+          >
+            👑 Captain (Last 3 wks: {{ playerCaptainSummary[player.id]?.count }})
+          </span>
+          <span 
+            v-if="playerPotmSummary[player.id]" 
+            class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-300 border border-amber-400/30 flex items-center gap-1"
+            :title="`Player of the Match ${playerPotmSummary[player.id]?.count} time(s) in the last 3 weeks`"
+          >
+            ⭐ POTM (Last 3 wks: {{ playerPotmSummary[player.id]?.count }})
+          </span>
+        </div>
+
         <div class="flex flex-wrap items-center gap-2 mt-1">
           <span v-if="player.fanNumber" class="text-xs font-semibold px-2 py-0.5 rounded bg-surface-hover border border-border/60 text-text-secondary">
             FAN: {{ player.fanNumber }}
@@ -370,6 +397,153 @@
         </form>
       </div>
     </div>
+
+    <!-- 3-Week Quick View Modal: Captains & Player of the Match -->
+    <div v-if="isQuickViewOpen"
+      class="fixed inset-0 z-[100] flex justify-center items-start overflow-y-auto bg-black/70 backdrop-blur-sm p-4 py-8 sm:py-14">
+      <div class="card w-full max-w-4xl p-6 animate-fade-in shadow-2xl border-celtic-gold/40 max-h-[90vh] flex flex-col">
+        <!-- Modal Header -->
+        <div class="flex items-start justify-between border-b border-border/60 pb-4 mb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded bg-celtic-gold/20 text-celtic-gold border border-celtic-gold/30">
+                Squad History
+              </span>
+              <span class="text-xs text-text-muted font-medium">Last 3 Weeks Overview (Past 21 Days)</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-text-primary mt-1 flex items-center gap-2">
+              👑 Training Captains & ⭐ Players of the Match
+            </h2>
+            <p class="text-xs text-text-secondary mt-0.5">
+              Review who has led training sessions and who has won matchday honours over the last 3 weeks to help balance selections.
+            </p>
+          </div>
+
+          <button @click="isQuickViewOpen = false" class="text-text-muted hover:text-text-primary p-2 rounded-lg hover:bg-surface-hover transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <!-- Modal Content (Scrollable) -->
+        <div class="overflow-y-auto space-y-6 flex-1 pr-1">
+          <!-- Summary Cards Row -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <!-- Captains 3-Week Summary Box -->
+            <div class="p-4 bg-surface-hover/50 rounded-xl border border-celtic-gold/20">
+              <h3 class="text-sm font-bold text-celtic-gold uppercase tracking-wider flex items-center gap-1.5 mb-3">
+                <span>👑</span>
+                <span>Training Captains (Last 3 Wks)</span>
+              </h3>
+              
+              <div v-if="recentTrainingSessions.length === 0" class="text-xs text-text-muted py-4 text-center">
+                No completed training sessions recorded in the last 3 weeks.
+              </div>
+
+              <div v-else class="space-y-2.5">
+                <div v-for="session in recentTrainingSessions" :key="session.id"
+                  class="p-2.5 rounded-lg bg-surface border border-border/60 flex items-center justify-between">
+                  <div>
+                    <span class="text-xs font-bold text-text-primary block">
+                      {{ new Date(session.dateTime).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) }}
+                    </span>
+                    <span class="text-[11px] text-text-muted">{{ session.location || 'Training Ground' }}</span>
+                  </div>
+                  <div class="text-right">
+                    <div v-if="session.captain1PlayerName || session.captain2PlayerName" class="flex flex-col items-end gap-1">
+                      <span v-if="session.captain1PlayerName" class="text-xs font-bold text-celtic-gold bg-celtic-gold/10 px-2 py-0.5 rounded border border-celtic-gold/20">
+                        👑 {{ session.captain1PlayerName }}
+                      </span>
+                      <span v-if="session.captain2PlayerName" class="text-xs font-bold text-celtic-gold bg-celtic-gold/10 px-2 py-0.5 rounded border border-celtic-gold/20">
+                        👑 {{ session.captain2PlayerName }}
+                      </span>
+                    </div>
+                    <span v-else class="text-xs text-text-muted italic">No captain assigned</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Player of the Match 3-Week Summary Box -->
+            <div class="p-4 bg-surface-hover/50 rounded-xl border border-amber-400/20">
+              <h3 class="text-sm font-bold text-amber-300 uppercase tracking-wider flex items-center gap-1.5 mb-3">
+                <span>⭐</span>
+                <span>Players of the Match (Last 3 Wks)</span>
+              </h3>
+
+              <div v-if="recentPotmMatches.length === 0" class="text-xs text-text-muted py-4 text-center">
+                No matches played in the last 3 weeks.
+              </div>
+
+              <div v-else class="space-y-2.5">
+                <div v-for="match in recentPotmMatches" :key="match.id"
+                  class="p-2.5 rounded-lg bg-surface border border-border/60 flex items-center justify-between">
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs font-bold text-text-primary">
+                        vs {{ match.opposition }}
+                      </span>
+                      <span class="text-[10px] px-1.5 py-0.2 rounded font-bold"
+                        :class="match.result === 'Win' ? 'bg-success/20 text-success' : match.result === 'Loss' ? 'bg-danger/20 text-danger' : 'bg-surface-hover text-text-muted'">
+                        {{ match.goalsFor }} - {{ match.goalsAgainst }}
+                      </span>
+                    </div>
+                    <span class="text-[11px] text-text-muted">
+                      {{ new Date(match.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }) }}
+                    </span>
+                  </div>
+
+                  <div class="text-right">
+                    <div v-if="match.playerOfTheMatchName || match.playerOfTheMatch2Name" class="flex flex-col items-end gap-1">
+                      <span v-if="match.playerOfTheMatchName" class="text-xs font-bold text-amber-300 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
+                        ⭐ {{ match.playerOfTheMatchName }}
+                      </span>
+                      <span v-if="match.playerOfTheMatch2Name" class="text-xs font-bold text-amber-300 bg-amber-400/10 px-2 py-0.5 rounded border border-amber-400/20">
+                        ⭐ {{ match.playerOfTheMatch2Name }}
+                      </span>
+                    </div>
+                    <span v-else class="text-xs text-text-muted italic">Not selected</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Squad Roster Roll-Call (Who has/hasn't been Captain or POTM in last 3 weeks) -->
+          <div class="p-4 bg-surface rounded-xl border border-border/70">
+            <h3 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-3">
+              Player Breakdown (Last 3 Weeks)
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+              <div v-for="p in filteredPlayers" :key="p.id"
+                class="p-2.5 rounded-lg border text-xs flex items-center justify-between"
+                :class="(playerCaptainSummary[p.id] || playerPotmSummary[p.id]) ? 'bg-surface-hover/80 border-celtic-gold/30' : 'bg-surface border-border/50 text-text-muted'">
+                <span class="font-bold text-text-primary">{{ p.firstName }} {{ p.lastName }}</span>
+                <div class="flex items-center gap-1">
+                  <span v-if="playerCaptainSummary[p.id]" class="px-1.5 py-0.5 rounded bg-celtic-gold/20 text-celtic-gold font-bold text-[10px]">
+                    👑 ×{{ playerCaptainSummary[p.id]?.count }}
+                  </span>
+                  <span v-if="playerPotmSummary[p.id]" class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 font-bold text-[10px]">
+                    ⭐ ×{{ playerPotmSummary[p.id]?.count }}
+                  </span>
+                  <span v-if="!playerCaptainSummary[p.id] && !playerPotmSummary[p.id]" class="text-[10px] text-text-muted italic">
+                    None yet
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="flex justify-end pt-4 mt-4 border-t border-border">
+          <button @click="isQuickViewOpen = false" class="btn-primary">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -378,6 +552,8 @@ import { ref, computed, onMounted } from 'vue'
 import { CheckCircleIcon, XCircleIcon } from '@heroicons/vue/24/solid'
 import { usePlayers, type Player } from '~/composables/usePlayers'
 import { useTeams } from '~/composables/useTeams'
+import { useEvents } from '~/composables/useEvents'
+import { useMatches } from '~/composables/useMatches'
 import { useAuth } from '~/composables/useAuth'
 
 definePageMeta({
@@ -390,7 +566,11 @@ useHead({
 
 const { players, loading, error, fetchPlayers, createPlayer, updatePlayer, updatePlayerCards, updateSigningFee } = usePlayers()
 const { teams, fetchTeams } = useTeams()
+const { events, fetchEvents } = useEvents()
+const { matches, fetchMatches } = useMatches()
 const { getAuthHeaders } = useAuth()
+
+const isQuickViewOpen = ref(false)
 
 const selectedTeamFilter = ref<string>('All')
 const isModalOpen = ref(false)
@@ -547,6 +727,75 @@ function toggleTeam(teamId: string) {
 onMounted(() => {
   fetchPlayers()
   fetchTeams()
+  fetchEvents()
+  fetchMatches()
+})
+
+// Past 3 weeks calculations (last 21 days up to end of today)
+const threeWeeksCutoff = computed(() => {
+  const d = new Date()
+  d.setDate(d.getDate() - 21)
+  d.setHours(0, 0, 0, 0)
+  return d
+})
+
+// Training events in the last 3 weeks with captains
+const recentTrainingSessions = computed(() => {
+  const now = new Date()
+  return (events.value || [])
+    .filter(e => {
+      const eDate = new Date(e.dateTime)
+      return e.type === 'Training' && eDate >= threeWeeksCutoff.value && eDate <= now && !e.isCancelled
+    })
+    .sort((a, b) => new Date(b.dateTime).getTime() - new Date(a.dateTime).getTime())
+})
+
+// Matches in the last 3 weeks with POTM
+const recentPotmMatches = computed(() => {
+  const now = new Date()
+  return (matches.value || [])
+    .filter(m => {
+      const mDate = new Date(m.date)
+      return mDate >= threeWeeksCutoff.value && mDate <= now
+    })
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+})
+
+// Fast lookup maps for player cards
+const playerCaptainSummary = computed(() => {
+  const map: Record<string, { count: number; sessions: { date: string; notes?: string }[] }> = {}
+  for (const s of recentTrainingSessions.value) {
+    const dStr = new Date(s.dateTime).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+    if (s.captain1PlayerId) {
+      if (!map[s.captain1PlayerId]) map[s.captain1PlayerId] = { count: 0, sessions: [] }
+      map[s.captain1PlayerId]!.count++
+      map[s.captain1PlayerId]!.sessions.push({ date: dStr, notes: s.notes || undefined })
+    }
+    if (s.captain2PlayerId) {
+      if (!map[s.captain2PlayerId]) map[s.captain2PlayerId] = { count: 0, sessions: [] }
+      map[s.captain2PlayerId]!.count++
+      map[s.captain2PlayerId]!.sessions.push({ date: dStr, notes: s.notes || undefined })
+    }
+  }
+  return map
+})
+
+const playerPotmSummary = computed(() => {
+  const map: Record<string, { count: number; matches: { date: string; opposition: string }[] }> = {}
+  for (const m of recentPotmMatches.value) {
+    const dStr = new Date(m.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+    if (m.playerOfTheMatchId) {
+      if (!map[m.playerOfTheMatchId]) map[m.playerOfTheMatchId] = { count: 0, matches: [] }
+      map[m.playerOfTheMatchId]!.count++
+      map[m.playerOfTheMatchId]!.matches.push({ date: dStr, opposition: m.opposition })
+    }
+    if (m.playerOfTheMatch2Id) {
+      if (!map[m.playerOfTheMatch2Id]) map[m.playerOfTheMatch2Id] = { count: 0, matches: [] }
+      map[m.playerOfTheMatch2Id]!.count++
+      map[m.playerOfTheMatch2Id]!.matches.push({ date: dStr, opposition: m.opposition })
+    }
+  }
+  return map
 })
 
 function openCreateModal() {

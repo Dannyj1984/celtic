@@ -6,13 +6,18 @@ export interface FinancialSummary {
   seasonName: string
   subAmount: number
   subFrequency: string
+  signingFeeAmount?: number
   totalIncome: number
+  totalSubIncome?: number
+  totalSigningFees?: number
   totalExpenses: number
   netBalance: number
   activePlayersCount: number
   upToDatePlayersCount: number
   currentMonthPaidCount: number
   currentMonthTotalPlayers: number
+  signingFeesPaidCount?: number
+  signingFeesTotalCount?: number
 }
 
 export interface SubPeriodStatus {
@@ -41,6 +46,23 @@ export interface PlayerSubStatus {
   teamIds?: string[]
 }
 
+export interface PlayerSigningFeeStatus {
+  playerId: string
+  playerName: string
+  isActive: boolean
+  isPaid: boolean
+  paymentId?: string | null
+  expectedAmount: number
+  paidAmount?: number | null
+  paidDate?: string | null
+  method?: string | null
+  notes?: string | null
+  teamId?: string | null
+  teamName?: string | null
+  teams?: { id: string; name: string; colorHex?: string }[]
+  teamIds?: string[]
+}
+
 export interface Expense {
   id: string
   seasonId: string
@@ -57,6 +79,7 @@ export function usePayments() {
   
   const summary = ref<FinancialSummary | null>(null)
   const playerSubStatuses = ref<PlayerSubStatus[]>([])
+  const signingFeeStatuses = ref<PlayerSigningFeeStatus[]>([])
   const expenses = ref<Expense[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
@@ -126,6 +149,53 @@ export function usePayments() {
       return { success: true }
     } catch (err: any) {
       return { success: false, error: err?.data?.message || 'Failed to delete payment' }
+    }
+  }
+
+  async function fetchSigningFeeStatuses(seasonId: string) {
+    if (!seasonId) return
+    loading.value = true
+    error.value = null
+    try {
+      signingFeeStatuses.value = await $fetch<PlayerSigningFeeStatus[]>(`/api/payments/signing-fees?seasonId=${seasonId}`, {
+        headers: getAuthHeaders(),
+      })
+    } catch (err: any) {
+      error.value = err?.data?.message || 'Failed to fetch signing fee statuses'
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function recordSigningFeePayment(payload: {
+    playerId: string
+    seasonId: string
+    amount: number
+    paidDate: string
+    method?: string
+    notes?: string
+  }) {
+    try {
+      const payment = await $fetch('/api/payments/signing-fees', {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: payload,
+      })
+      return { success: true, payment }
+    } catch (err: any) {
+      return { success: false, error: err?.data?.message || 'Failed to record signing fee payment' }
+    }
+  }
+
+  async function deleteSigningFeePayment(id: string) {
+    try {
+      await $fetch(`/api/payments/signing-fees/${id}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+      })
+      return { success: true }
+    } catch (err: any) {
+      return { success: false, error: err?.data?.message || 'Failed to delete signing fee payment' }
     }
   }
 
@@ -206,6 +276,7 @@ export function usePayments() {
   return {
     summary,
     playerSubStatuses,
+    signingFeeStatuses,
     expenses,
     loading,
     error,
@@ -213,6 +284,9 @@ export function usePayments() {
     fetchPlayerSubStatuses,
     recordSubPayment,
     deleteSubPayment,
+    fetchSigningFeeStatuses,
+    recordSigningFeePayment,
+    deleteSigningFeePayment,
     fetchExpenses,
     createExpense,
     updateExpense,

@@ -222,4 +222,82 @@ public class PaymentServiceTests
         Assert.Equal(team.Id, pStatus.TeamId);
         Assert.Equal("Hoops", pStatus.TeamName);
     }
+
+    [Fact]
+    public async Task SigningFee_RecordAndRevoke_SynchronizesPlayerSigningFeePaidStatus()
+    {
+        // Arrange
+        var dbName = Guid.NewGuid().ToString();
+        using var dbContext = GetDbContext(dbName);
+
+        var season = new Season
+        {
+            Id = Guid.NewGuid(),
+            Name = "2026-27",
+            StartDate = new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc),
+            EndDate = new DateTime(2027, 5, 31, 0, 0, 0, DateTimeKind.Utc),
+            SubAmount = 30m,
+            SubFrequency = "Monthly",
+            SigningFeeAmount = 35m
+        };
+        dbContext.Seasons.Add(season);
+
+        var player = new Player
+        {
+            Id = Guid.NewGuid(),
+            FirstName = "Callum",
+            LastName = "McGregor",
+            IsActive = true,
+            SigningFeePaid = false
+        };
+        dbContext.Players.Add(player);
+        await dbContext.SaveChangesAsync();
+
+        var service = new PaymentService(dbContext);
+
+        // Act 1: Get initial statuses
+        var initialStatuses = await service.GetPlayerSigningFeeStatusesAsync(season.Id);
+        Assert.Single(initialStatuses);
+        Assert.False(initialStatuses[0].IsPaid);
+        Assert.Equal(35m, initialStatuses[0].ExpectedAmount);
+
+        // Act 2: Record signing fee payment
+        var recordReq = new RecordSigningFeePaymentRequest
+        {
+            PlayerId = player.Id,
+            SeasonId = season.Id,
+            Amount = 35m,
+            PaidDate = DateTime.UtcNow,
+            Method = "BankTransfer",
+            Notes = "Annual 26/27 signing fee"
+        };
+        var recorded = await service.RecordSigningFeePaymentAsync(recordReq);
+
+        // Assert 2
+        Assert.NotNull(recorded);
+        Assert.Equal(35m, recorded.Amount);
+        var updatedPlayer = await dbContext.Players.FindAsync(player.Id);
+        Assert.True(updatedPlayer!.SigningFeePaid);
+
+        var statusesAfterPayment = await service.GetPlayerSigningFeeStatusesAsync(season.Id);
+        Assert.True(statusesAfterPayment[0].IsPaid);
+        Assert.Equal(recorded.Id, statusesAfterPayment[0].PaymentId);
+
+        // Check summary incorporates signing fee
+        var summary = await service.GetFinancialSummaryAsync(season.Id);
+        Assert.Equal(35m, summary.TotalSigningFees);
+        Assert.Equal(35m, summary.TotalIncome);
+        Assert.Equal(1, summary.SigningFeesPaidCount);
+
+        // Act 3: Revoke payment
+        var deleteResult = await service.DeleteSigningFeePaymentAsync(recorded.Id);
+        Assert.True(deleteResult);
+
+        var playerAfterRevoke = await dbContext.Players.FindAsync(player.Id);
+        Assert.False(playerAfterRevoke!.SigningFeePaid);
+
+        var statusesAfterRevoke = await service.GetPlayerSigningFeeStatusesAsync(season.Id);
+        Assert.False(statusesAfterRevoke[0].IsPaid);
+        Assert.Null(statusesAfterRevoke[0].PaymentId);
+    }
 }

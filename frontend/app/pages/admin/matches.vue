@@ -61,6 +61,10 @@
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 {{ match.location || 'TBC' }}
               </div>
+              <div v-if="match.playerOfTheMatchName || match.playerOfTheMatch2Name" class="text-xs text-celtic-gold font-semibold flex items-center gap-1.5 mt-1.5">
+                <span>⭐ POTM:</span>
+                <span>{{ [match.playerOfTheMatchName, match.playerOfTheMatch2Name].filter(Boolean).join(' & ') }}</span>
+              </div>
             </div>
           </div>
 
@@ -197,12 +201,25 @@
                   <input type="checkbox" v-model="form.isPublished" id="isPublished" class="rounded border-border bg-surface text-celtic-green focus:ring-celtic-green" />
                   <label for="isPublished" class="text-sm font-medium text-text-primary">Publish result to parents</label>
                 </div>
-                <div class="mt-4">
-                  <label class="block text-sm font-medium text-text-secondary mb-1">Player of the Match</label>
-                  <select v-model="form.playerOfTheMatchId" class="input">
-                    <option :value="null">None selected</option>
-                    <option v-for="p in players" :key="p.id" :value="p.id">{{ p.firstName }} {{ p.lastName }}</option>
-                  </select>
+                <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-medium text-text-secondary mb-1">Player of the Match (1)</label>
+                    <select v-model="form.playerOfTheMatchId" class="input">
+                      <option :value="null">None selected</option>
+                      <option v-for="p in players" :key="p.id" :value="p.id" :disabled="p.id === form.playerOfTheMatch2Id">
+                        {{ p.firstName }} {{ p.lastName }}
+                      </option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-text-secondary mb-1">Player of the Match (2 - Optional)</label>
+                    <select v-model="form.playerOfTheMatch2Id" class="input">
+                      <option :value="null">None selected</option>
+                      <option v-for="p in players" :key="p.id" :value="p.id" :disabled="p.id === form.playerOfTheMatchId">
+                        {{ p.firstName }} {{ p.lastName }}
+                      </option>
+                    </select>
+                  </div>
                 </div>
              </div>
           </div>
@@ -301,6 +318,7 @@ const form = ref({
   matchReport: '',
   isPublished: false,
   playerOfTheMatchId: null as string | null,
+  playerOfTheMatch2Id: null as string | null,
   teamId: ''
 })
 
@@ -328,6 +346,7 @@ function openCreateModal() {
     matchReport: '',
     isPublished: false,
     playerOfTheMatchId: null,
+    playerOfTheMatch2Id: null,
     teamId: ''
   }
   formError.value = null
@@ -362,6 +381,7 @@ function openEditModal(match: Match) {
     matchReport: match.matchReport || '',
     isPublished: match.isPublished,
     playerOfTheMatchId: match.playerOfTheMatchId || null,
+    playerOfTheMatch2Id: match.playerOfTheMatch2Id || null,
     teamId: match.teamId || ''
   }
   formError.value = null
@@ -389,6 +409,7 @@ async function submitForm() {
     matchReport: form.value.matchReport,
     isPublished: form.value.isPublished,
     playerOfTheMatchId: form.value.playerOfTheMatchId,
+    playerOfTheMatch2Id: form.value.playerOfTheMatch2Id,
     teamId: form.value.teamId ? form.value.teamId : null
   }
 
