@@ -150,6 +150,65 @@
                   </p>
                 </div>
               </div>
+
+              <!-- Last 3 Payments -->
+              <div v-if="dashboardData.recentSubPayments && dashboardData.recentSubPayments.length > 0" class="mt-4 pt-4 border-t border-border-color/60">
+                <p class="text-xs font-semibold text-text-muted uppercase tracking-wider mb-2.5">Recent Payments</p>
+                <div class="grid grid-cols-3 gap-2.5">
+                  <div
+                    v-for="sub in dashboardData.recentSubPayments"
+                    :key="`${sub.year}-${sub.month}`"
+                    class="p-2.5 rounded-lg border text-center transition-colors"
+                    :class="sub.isPaid 
+                      ? 'bg-celtic-green/5 border-celtic-green/20' 
+                      : 'bg-amber-500/5 border-amber-500/20'"
+                  >
+                    <p class="text-xs font-semibold text-text-muted">{{ sub.month }}</p>
+                    <div class="mt-1 flex items-center justify-center gap-1.5">
+                      <span
+                        class="w-1.5 h-1.5 rounded-full shrink-0"
+                        :class="sub.isPaid ? 'bg-celtic-green' : 'bg-amber-400'"
+                      ></span>
+                      <span
+                        class="text-xs font-bold"
+                        :class="sub.isPaid ? 'text-celtic-green' : 'text-amber-400'"
+                      >
+                        {{ sub.isPaid ? 'Paid' : 'Unpaid' }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </UCard>
+
+            <!-- Signing On Fee -->
+            <UCard class="bg-bg-card border border-border-color shadow-sm rounded-xl overflow-hidden">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-semibold text-text-muted uppercase tracking-wider mb-1">Signing On Fee</h3>
+                  <div class="flex items-center gap-3">
+                    <span class="text-xl font-bold text-text-primary">{{ dashboardData.signingFeePaid ? 'Paid' : 'Unpaid' }}</span>
+                    <UBadge v-if="dashboardData.signingFeePaid" color="green" variant="subtle" size="sm">
+                      Paid
+                    </UBadge>
+                    <UBadge v-else color="amber" variant="subtle" size="sm">
+                      Unpaid
+                    </UBadge>
+                  </div>
+                </div>
+                <div class="text-right" v-if="dashboardData.signingFeePaidDate">
+                  <p class="text-xs text-text-muted mb-1">Paid Date</p>
+                  <p class="text-sm font-medium text-text-primary">
+                    {{ new Date(dashboardData.signingFeePaidDate).toLocaleDateString() }}
+                  </p>
+                </div>
+                <div class="text-right" v-else-if="dashboardData.signingFeeAmount">
+                  <p class="text-xs text-text-muted mb-1">{{ dashboardData.signingFeePaid ? 'Fee' : 'Amount Due' }}</p>
+                  <p class="text-sm font-medium text-text-primary">
+                    £{{ dashboardData.signingFeeAmount.toFixed(2) }}
+                  </p>
+                </div>
+              </div>
             </UCard>
 
             <!-- Photo & Social Media Consent -->
@@ -771,6 +830,7 @@ const openRsvpModal = async (type: 'Training' | 'Match') => {
       selectedRsvps[e.id] = e.status === 'Attending'
     })
   } catch (e) {
+    console.log(e.toString())
     toast.add({ title: 'Error', description: 'Failed to load upcoming sessions.', color: 'red' })
   } finally {
     eventsLoading.value = false

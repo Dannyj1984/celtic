@@ -1,8 +1,20 @@
+export interface ISubPeriodStatus {
+    month: string;
+    year: number;
+    isPaid: boolean;
+    paidDate?: string;
+    amount?: number;
+}
+
 export interface IDashboardData {
     parentName: string;
     playerName: string;
     subscriptionStatus: string;
     nextSubPaymentDate: string;
+    signingFeePaid: boolean;
+    signingFeeAmount?: number;
+    signingFeePaidDate?: string;
+    recentSubPayments?: ISubPeriodStatus[];
     coachWhatsAppNumber: string;
     cardsProgress: {
         cardsCount: number;

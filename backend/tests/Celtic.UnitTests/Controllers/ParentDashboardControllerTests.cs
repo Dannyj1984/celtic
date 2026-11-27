@@ -112,6 +112,10 @@ public class ParentDashboardControllerTests
         
         Assert.Equal(0, dto.Performance.Matches.TotalSessions);
         Assert.Equal(0, dto.Performance.Matches.AttendedSessions);
+
+        Assert.False(dto.SigningFeePaid);
+        Assert.NotNull(dto.RecentSubPayments);
+        Assert.Equal(3, dto.RecentSubPayments.Count);
     }
 
     [Fact]
@@ -196,6 +200,135 @@ public class ParentDashboardControllerTests
         Assert.Equal(5, dto.CardsProgress.NextReward.CardsRequired);
         Assert.Equal("Choose game in next session", dto.CardsProgress.NextReward.RewardText);
         Assert.Equal(2, dto.CardsProgress.CardsUntilNextReward);
+    }
+
+    [Fact]
+    public async Task GetDashboard_IncludesSigningFeeStatus_WhenPaid()
+    {
+        // Arrange
+        var dbName = Guid.NewGuid().ToString();
+        using var dbContext = GetDbContext(dbName);
+
+        var userId = Guid.NewGuid().ToString();
+        var user = new ApplicationUser { Id = userId, UserName = "parent@test.com", FullName = "Alex" };
+        var player = new Player
+        {
+            Id = Guid.NewGuid(),
+            FirstName = "Leo",
+            LastName = "Messi",
+            SubscriptionStatus = "Active",
+            SigningFeePaid = true
+        };
+
+        var season = new Season
+        {
+            Id = Guid.NewGuid(),
+            Name = "2026 Season",
+            StartDate = DateTime.UtcNow,
+            EndDate = DateTime.UtcNow.AddYears(1),
+            IsCurrent = true,
+            SigningFeeAmount = 30.00m
+        };
+        dbContext.Seasons.Add(season);
+
+        var payment = new SigningFeePayment
+        {
+            Id = Guid.NewGuid(),
+            PlayerId = player.Id,
+            SeasonId = season.Id,
+            Amount = 30.00m,
+            PaidDate = new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc),
+            Method = "BankTransfer"
+        };
+        dbContext.SigningFeePayments.Add(payment);
+
+        dbContext.Users.Add(user);
+        dbContext.Players.Add(player);
+        dbContext.PlayerParents.Add(new PlayerParent { UserId = userId, PlayerId = player.Id });
+        await dbContext.SaveChangesAsync();
+
+        var controller = CreateController(dbContext, userId);
+
+        // Act
+        var result = await controller.GetDashboard();
+
+        // Assert
+        var okResult = Assert.IsType<OkObjectResult>(result.Result);
+        var dto = okResult.Value as DashboardDto;
+        Assert.NotNull(dto);
+        Assert.True(dto.SigningFeePaid);
+        Assert.Equal(30.00m, dto.SigningFeeAmount);
+        Assert.Equal(new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc), dto.SigningFeePaidDate);
+    }
+
+    [Fact]
+    public async Task GetDashboard_IncludesRecentSubPayments_WithAccuratePaidStatus()
+    {
+        // Arrange
+        var dbName = Guid.NewGuid().ToString();
+        using var dbContext = GetDbContext(dbName);
+
+        var userId = Guid.NewGuid().ToString();
+        var user = new ApplicationUser { Id = userId, UserName = "parent@test.com", FullName = "Alex" };
+        var player = new Player
+        {
+            Id = Guid.NewGuid(),
+            FirstName = "Leo",
+            LastName = "Messi",
+            SubscriptionStatus = "Active"
+        };
+
+        var season = new Season
+        {
+            Id = Guid.NewGuid(),
+            Name = "2026 Season",
+            StartDate = DateTime.UtcNow.AddMonths(-6),
+            EndDate = DateTime.UtcNow.AddMonths(6),
+            IsCurrent = true,
+            SubAmount = 25.00m
+        };
+        dbContext.Seasons.Add(season);
+
+        // Add payment for current month
+        var now = DateTime.UtcNow;
+        var currentMonthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+        var currentMonthEnd = currentMonthStart.AddMonths(1).AddTicks(-1);
+
+        dbContext.SubPayments.Add(new SubPayment
+        {
+            Id = Guid.NewGuid(),
+            PlayerId = player.Id,
+            SeasonId = season.Id,
+            Amount = 25.00m,
+            PaidDate = now,
+            PeriodStart = currentMonthStart,
+            PeriodEnd = currentMonthEnd
+        });
+
+        dbContext.Users.Add(user);
+        dbContext.Players.Add(player);
+        dbContext.PlayerParents.Add(new PlayerParent { UserId = userId, PlayerId = player.Id });
+        await dbContext.SaveChangesAsync();
+
+        var controller = CreateController(dbContext, userId);
+
+        // Act
+        var result = await controller.GetDashboard();
+
+        // Assert
+        var okResult = Assert.IsType<OkObjectResult>(result.Result);
+        var dto = okResult.Value as DashboardDto;
+        Assert.NotNull(dto);
+        Assert.Equal(3, dto.RecentSubPayments.Count);
+
+        // Month 0 (current month) should be paid
+        var currentMonthDto = dto.RecentSubPayments.Last();
+        Assert.True(currentMonthDto.IsPaid);
+        Assert.Equal(25.00m, currentMonthDto.Amount);
+
+        // Month -1 (previous month) should be unpaid
+        var prevMonthDto = dto.RecentSubPayments[1];
+        Assert.False(prevMonthDto.IsPaid);
     }
 
     [Fact]

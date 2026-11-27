@@ -95,12 +95,51 @@ public class ParentDashboardController : ControllerBase
             .OrderBy(e => e.DateTime)
             .FirstOrDefaultAsync();
 
+        var signingPayment = await _context.SigningFeePayments
+            .Where(sfp => sfp.PlayerId == playerParent.PlayerId && (currentSeason == null || sfp.SeasonId == currentSeason.Id))
+            .OrderByDescending(sfp => sfp.PaidDate)
+            .FirstOrDefaultAsync();
+
+        var isSigningFeePaid = playerParent.Player.SigningFeePaid || signingPayment != null;
+
+        var subPayments = await _context.SubPayments
+            .Where(sp => sp.PlayerId == playerParent.PlayerId && (currentSeason == null || sp.SeasonId == currentSeason.Id))
+            .ToListAsync();
+
+        var recentSubPayments = new List<DashboardSubPeriodDto>();
+        var now = DateTime.UtcNow;
+        for (int i = 2; i >= 0; i--)
+        {
+            var targetMonth = now.AddMonths(-i);
+            var pStart = new DateTime(targetMonth.Year, targetMonth.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+            var pEnd = pStart.AddMonths(1).AddTicks(-1);
+
+            var matchingSub = subPayments.FirstOrDefault(sp =>
+                sp.PeriodStart <= pEnd && sp.PeriodEnd >= pStart);
+
+            var monthName = targetMonth.ToString("MMM");
+            if (monthName == "Sep") monthName = "Sept";
+
+            recentSubPayments.Add(new DashboardSubPeriodDto
+            {
+                Month = monthName,
+                Year = targetMonth.Year,
+                IsPaid = matchingSub != null,
+                PaidDate = matchingSub?.PaidDate,
+                Amount = matchingSub?.Amount
+            });
+        }
+
         var dto = new DashboardDto
         {
             ParentName = user.FullName ?? user.UserName ?? "Parent",
             PlayerName = playerParent.Player.FullName,
             SubscriptionStatus = playerParent.Player.SubscriptionStatus,
             NextSubPaymentDate = settings?.NextSubPaymentDate,
+            SigningFeePaid = isSigningFeePaid,
+            SigningFeeAmount = signingPayment?.Amount ?? (currentSeason?.SigningFeeAmount > 0 ? currentSeason.SigningFeeAmount : (decimal?)null),
+            SigningFeePaidDate = signingPayment?.PaidDate,
+            RecentSubPayments = recentSubPayments,
             CoachWhatsAppNumber = settings?.CoachWhatsAppNumber ?? string.Empty,
             AttendingNextTraining = nextTrainingEvent != null && await _context.EventResponses
                 .AnyAsync(er => er.EventId == nextTrainingEvent.Id && er.PlayerId == playerParent.PlayerId && er.Status == "Attending"),

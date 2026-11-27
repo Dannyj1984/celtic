@@ -37,6 +37,14 @@ const mockDashboardData = ref({
   playerName: 'Leo Messi',
   subscriptionStatus: 'Active',
   nextSubPaymentDate: '2026-10-15T00:00:00Z',
+  signingFeePaid: true,
+  signingFeeAmount: 30,
+  signingFeePaidDate: '2026-09-01T00:00:00Z',
+  recentSubPayments: [
+    { month: 'Sept', year: 2026, isPaid: true },
+    { month: 'Oct', year: 2026, isPaid: true },
+    { month: 'Nov', year: 2026, isPaid: false }
+  ],
   nextMatch: {
     id: '123',
     date: '2026-05-01T15:00:00Z',
@@ -103,6 +111,14 @@ describe('Dashboard Page', () => {
     // Check Subscription Status
     expect(wrapper.text()).toContain('Subscription Status')
     expect(wrapper.text()).toContain('Active')
+    expect(wrapper.text()).toContain('Recent Payments')
+    expect(wrapper.text()).toContain('Sept')
+    expect(wrapper.text()).toContain('Oct')
+    expect(wrapper.text()).toContain('Nov')
+
+    // Check Signing On Fee
+    expect(wrapper.text()).toContain('Signing On Fee')
+    expect(wrapper.text()).toContain('Paid')
 
     // Check Upcoming Activities
     expect(wrapper.text()).toContain('Upcoming Sessions')
@@ -120,5 +136,33 @@ describe('Dashboard Page', () => {
     // Check Good to know
     expect(wrapper.text()).toContain('Good to Know')
     expect(wrapper.text()).toContain('Some important info')
+  })
+
+  it('renders unpaid signing fee status correctly', () => {
+    mockDashboardData.value = {
+      ...mockDashboardData.value,
+      signingFeePaid: false,
+      signingFeePaidDate: undefined,
+      signingFeeAmount: 30
+    }
+    const wrapper = mount(Dashboard, {
+      global: {
+        stubs: {
+          NuxtLink: { template: '<a><slot /></a>' },
+          UIcon: { template: '<span></span>' },
+          UButton: { template: '<button><slot /></button>' },
+          UBadge: { template: '<span><slot /></span>' },
+          UCard: { template: '<div><slot /></div>' },
+          UProgress: { template: '<div><slot /></div>' },
+          UMeter: { template: '<div><slot /></div>' },
+          UModal: { template: '<div><slot /></div>' },
+          UFormGroup: { template: '<div><slot /></div>' },
+          UInput: { template: '<input />' }
+        }
+      }
+    })
+
+    expect(wrapper.text()).toContain('Signing On Fee')
+    expect(wrapper.text()).toContain('Unpaid')
   })
 })

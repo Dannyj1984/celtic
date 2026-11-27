@@ -8,6 +8,10 @@ public class DashboardDto
     public string PlayerName { get; set; } = string.Empty;
     public string SubscriptionStatus { get; set; } = string.Empty;
     public DateTime? NextSubPaymentDate { get; set; }
+    public bool SigningFeePaid { get; set; }
+    public decimal? SigningFeeAmount { get; set; }
+    public DateTime? SigningFeePaidDate { get; set; }
+    public List<DashboardSubPeriodDto> RecentSubPayments { get; set; } = new();
     
     public DashboardMatchDto? NextMatch { get; set; }
     public DashboardTrainingDto? TrainingSchedule { get; set; }
@@ -24,6 +28,15 @@ public class CardRewardRuleDto
 {
     public int CardsRequired { get; set; }
     public string RewardText { get; set; } = string.Empty;
+}
+
+public class DashboardSubPeriodDto
+{
+    public string Month { get; set; } = string.Empty;
+    public int Year { get; set; }
+    public bool IsPaid { get; set; }
+    public DateTime? PaidDate { get; set; }
+    public decimal? Amount { get; set; }
 }
 
 public class PlayerCardProgressDto
